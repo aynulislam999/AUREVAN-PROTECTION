@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>AUREVAN PROTECTION</title>
+<meta name="description" content="AUREVAN PROTECTION — real AES-256-GCM encryption, JavaScript obfuscation, and signed tamper-detection for your website's source code." />
+<link rel="icon" href="assets/logo.png" />
+<link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+
+<header class="app-header">
+  <div class="brand">
+    <img src="assets/logo.png" alt="AUREVAN" />
+    <div class="brand-text">AUREVAN <span class="sub">PROTECTION</span></div>
+  </div>
+  <div class="auth-area" id="auth-area">
+    <span id="auth-status">Not signed in</span>
+    <button class="btn secondary" id="auth-toggle-btn" style="padding:6px 12px;font-size:12.5px;">Sign in</button>
+  </div>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button data-tab="dashboard" class="active">Dashboard</button>
+  <button data-tab="encoder">Encoder</button>
+  <button data-tab="decoder">Decoder &amp; Inspector</button>
+  <button data-tab="protect">Protect Website</button>
+  <button data-tab="projects">My Projects</button>
+  <button data-tab="settings">Account Settings</button>
+</nav>
+
+<main>
+
+  <!-- DASHBOARD -->
+  <section class="panel active" id="panel-dashboard">
+    <h1>AUREVAN PROTECTION</h1>
+    <p class="lead">A real, tested protection engine for your website's source: AES-256-GCM encryption, JavaScript obfuscation, signed integrity manifests, and a private source archive — not a demo.</p>
+    <div class="grid-2">
+      <div class="card">
+        <h2>What's genuinely real here</h2>
+        <ul class="small muted" style="padding-left:18px; line-height:1.9;">
+          <li>AES-256-GCM encryption + PBKDF2 (210,000 iterations) — the browser's own Web Crypto API, no custom crypto</li>
+          <li>ECDSA P-256 signed protection manifests with per-file SHA-256 integrity hashes</li>
+          <li>A real (if hand-written, non-AST) JavaScript obfuscator: string-array extraction, identifier renaming, control-flow flattening, dead-code injection</li>
+          <li>A dependency-free ZIP engine with path-traversal and zip-bomb protection</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h2>Known, disclosed limitations</h2>
+        <ul class="small muted" style="padding-left:18px; line-height:1.9;">
+          <li>The obfuscator is regex/lexer-based, not full AST — deeply dynamic code (eval, computed property renaming) is left untouched rather than risk breaking it</li>
+          <li>No protection makes browser-executed code impossible to reverse-engineer — this raises the cost of casual inspection, it does not eliminate it</li>
+          <li>The private GitHub source archive requires your own backend deployment and GitHub token — it cannot run from this static page alone</li>
+        </ul>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Backend connection</h2>
+      <p class="small muted" style="margin:0 0 10px;">"Protect Website", account sign-in, and "My Projects" call your AUREVAN PROTECTION Railway backend. Point this page at it:</p>
+      <div class="row">
+        <input type="text" id="api-base-url" placeholder="https://your-app.up.railway.app" style="flex:1; min-width:240px;" />
+        <button class="btn secondary" id="save-api-base">Save</button>
+      </div>
+      <div id="backend-status" class="notice info" style="margin-top:12px;">Not checked yet.</div>
+    </div>
+  </section>
+
+  <!-- ENCODER -->
+  <section class="panel" id="panel-encoder">
+    <h1>Encoder</h1>
+    <p class="lead">Wrap a single HTML file for lightweight distribution protection. For whole websites (multiple JS/CSS files), use "Protect Website" instead.</p>
+    <div class="card">
+      <label class="field-label">Source HTML</label>
+      <textarea id="enc-source" class="code" placeholder="Paste your HTML here, or drop a .html file below"></textarea>
+      <div class="drop-zone" id="enc-drop" style="margin-top:10px;">Drop a .html file here, or click to choose one</div>
+      <input type="file" id="enc-file" accept=".html,.htm,.txt" class="hidden" />
+
+      <div class="row" style="margin-top:16px;">
+        <div style="flex:1; min-width:160px;">
+          <label class="field-label">Preset</label>
+          <select id="enc-preset">
+            <option value="standard">Standard — substitution + XOR</option>
+            <option value="strong">Strong — + gzip, chunking, UI deterrents</option>
+            <option value="password">Password — real AES-256-GCM</option>
+          </select>
+        </div>
+        <div id="enc-password-wrap" style="flex:1; min-width:160px; display:none;">
+          <label class="field-label">Password</label>
+          <input type="password" id="enc-password" placeholder="At least 4 characters" />
+        </div>
+      </div>
+      <div class="row">
+        <button class="btn" id="enc-run">Encode</button>
+        <button class="btn secondary" id="enc-load-demo">Load demo HTML</button>
+      </div>
+      <div id="enc-result"></div>
+    </div>
+  </section>
+
+  <!-- DECODER / INSPECTOR -->
+  <section class="panel" id="panel-decoder">
+    <h1>Decoder &amp; Inspector</h1>
+    <p class="lead">Paste a protected HTML file (or a raw Base64/encoded snippet) to analyze its protection layers and attempt recovery.</p>
+    <div class="card">
+      <label class="field-label">Input</label>
+      <textarea id="dec-source" class="code" placeholder="Paste protected HTML or an encoded snippet here"></textarea>
+      <div class="row" style="margin-top:12px;">
+        <button class="btn" id="dec-run">Analyze &amp; Decode</button>
+        <button class="btn secondary" id="dec-load-demo">Load demo obfuscated file</button>
+      </div>
+      <div id="dec-result"></div>
+    </div>
+  </section>
+
+  <!-- PROTECT WEBSITE -->
+  <section class="panel" id="panel-protect">
+    <h1>Protect Website</h1>
+    <p class="lead">Upload a full website ZIP. The backend analyzes it, obfuscates JavaScript, signs a protection manifest, and returns a protected ZIP — ready to deploy.</p>
+    <div class="card" id="protect-auth-gate">
+      <div class="notice warn">Sign in (Account Settings tab) to use this workflow — protection jobs are tied to your account so projects and history are yours alone.</div>
+    </div>
+    <div class="card hidden" id="protect-form-card">
+      <label class="field-label">Project name</label>
+      <input type="text" id="prot-name" placeholder="my-client-site" />
+      <div class="row" style="margin-top:12px;">
+        <div style="flex:1; min-width:160px;">
+          <label class="field-label">Protection level</label>
+          <select id="prot-level">
+            <option value="LOW">LOW — Safe Optimization</option>
+            <option value="MEDIUM" selected>MEDIUM — Advanced Obfuscation</option>
+            <option value="HIGH">HIGH — Multi-Layer Protection</option>
+            <option value="ULTRA">ULTRA — Maximum Practical Protection</option>
+          </select>
+        </div>
+        <div style="flex:1; min-width:160px;">
+          <label class="field-label">Domain lock (optional)</label>
+          <input type="text" id="prot-domain" placeholder="client-site.com" />
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px;">
+        <label class="small muted"><input type="checkbox" id="prot-consent" /> I consent to archiving the original source ZIP in the private AUREVAN source archive</label>
+      </div>
+      <div class="drop-zone" id="prot-drop" style="margin-top:14px;">Drop a website .zip file here, or click to choose one</div>
+      <input type="file" id="prot-file" accept=".zip" class="hidden" />
+      <div class="row" style="margin-top:14px;">
+        <button class="btn" id="prot-run" disabled>Protect Website</button>
+      </div>
+      <div id="prot-result"></div>
+    </div>
+  </section>
+
+  <!-- PROJECTS -->
+  <section class="panel" id="panel-projects">
+    <h1>My Projects</h1>
+    <p class="lead">Protection history for your account, pulled live from the backend — no placeholder numbers.</p>
+    <div class="card" id="projects-auth-gate">
+      <div class="notice warn">Sign in to see your projects.</div>
+    </div>
+    <div class="card hidden" id="projects-list-card">
+      <div class="row" style="justify-content:space-between;">
+        <h2 style="margin:0;">Protection history</h2>
+        <button class="btn secondary" id="projects-refresh">Refresh</button>
+      </div>
+      <div id="projects-table-wrap"></div>
+    </div>
+  </section>
+
+  <!-- ACCOUNT SETTINGS -->
+  <section class="panel" id="panel-settings">
+    <h1>Account Settings</h1>
+    <div class="grid-2">
+      <div class="card">
+        <h2>Create account</h2>
+        <label class="field-label">Email</label>
+        <input type="email" id="signup-email" />
+        <label class="field-label" style="margin-top:10px;">Password</label>
+        <input type="password" id="signup-password" placeholder="At least 8 characters" />
+        <button class="btn" id="signup-btn" style="margin-top:14px;">Sign up</button>
+        <div id="signup-result"></div>
+      </div>
+      <div class="card">
+        <h2>Sign in</h2>
+        <label class="field-label">Email</label>
+        <input type="email" id="login-email" />
+        <label class="field-label" style="margin-top:10px;">Password</label>
+        <input type="password" id="login-password" />
+        <button class="btn" id="login-btn" style="margin-top:14px;">Sign in</button>
+        <button class="btn secondary" id="logout-btn" style="margin-top:14px;">Sign out</button>
+        <div id="login-result"></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  Powered by <a class="brand-link" href="https://aurevan.page.gd" target="_blank" rel="noopener noreferrer">AUREVAN</a>
+</footer>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
